@@ -27,6 +27,8 @@ python simulator/simulator.py path/to/program.iplc
 
 The runtime targets the IronPLC bytecode container format and was developed
 against the [ironplc/ironplc](https://github.com/ironplc/ironplc) compiler
-and VM sources. MIT licensed; see [LICENSE](LICENSE) (the IronPLC project's
-license, carried with this derived work). The test fixtures under
-`module/tests/fixtures/` originate from the IronPLC repository.
+and VM sources. The MicroPython runtime and the simulator are by Luke Orehawa.
+The test fixtures under `module/tests/fixtures/` originate from the IronPLC
+repository, so the IronPLC copyright notice (Garret Fick) is kept alongside.
+
+MIT licensed; see [LICENSE](LICENSE).

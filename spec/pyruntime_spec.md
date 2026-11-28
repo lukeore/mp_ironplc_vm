@@ -8,13 +8,14 @@ IronPLC bytecode program from RAM. The runtime is embedded into a host
 MicroPython program on an embedded target: the host owns timing and I/O, and
 drives the runtime one scan cycle at a time.
 
-This spec builds on:
+This spec builds on the IronPLC design specs, pinned to IronPLC commit
+[`1f8550d`](https://github.com/ironplc/ironplc/tree/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d) (the version this runtime targets):
 
-- **[Bytecode Container Format](../../specs/design/bytecode-container-format.md)**: the container the runtime loads
-- **[Bytecode Instruction Set](../../specs/design/bytecode-instruction-set.md)**: the instructions the runtime executes
-- **[Runtime Execution Model](../../specs/design/runtime-execution-model.md)**: the scan cycle the runtime implements
-- **[VM Error Codes](../../specs/design/vm-error-codes.md)**: the V-codes the runtime reports
-- **[VM Testing](../../specs/design/vm-testing.md)**: the shared conformance programs the runtime must pass
+- **[Bytecode Container Format](https://github.com/ironplc/ironplc/blob/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d/specs/design/bytecode-container-format.md)**: the container the runtime loads
+- **[Bytecode Instruction Set](https://github.com/ironplc/ironplc/blob/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d/specs/design/bytecode-instruction-set.md)**: the instructions the runtime executes
+- **[Runtime Execution Model](https://github.com/ironplc/ironplc/blob/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d/specs/design/runtime-execution-model.md)**: the scan cycle the runtime implements
+- **[VM Error Codes](https://github.com/ironplc/ironplc/blob/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d/specs/design/vm-error-codes.md)**: the V-codes the runtime reports
+- **[VM Testing](https://github.com/ironplc/ironplc/blob/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d/specs/design/vm-testing.md)**: the shared conformance programs the runtime must pass
 
 ## Design Goals
 
@@ -169,7 +170,7 @@ The host observes and modifies variables by name between scans.
 - **REQ-PY-pyruntime-010** Values are converted between IEC types and Python
   types: `BOOL` ↔ `bool`; integer and bit-string types ↔ `int`; `TIME` ↔
   `int` in the container's slot encoding (see
-  [Variable Value Rendering](../../specs/design/variable-value-rendering.md)).
+  [Variable Value Rendering](https://github.com/ironplc/ironplc/blob/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d/specs/design/variable-value-rendering.md)).
 
 Note: "no debug support" in this spec means no debugger protocol. The
 debug/name *section* of the container is required for peek/poke.
@@ -204,7 +205,7 @@ named access. The host always sees the same raw bytes.
 ## Conformance
 
 - **REQ-PY-pyruntime-012** The runtime passes the shared VM conformance test
-  programs (see [VM Testing](../../specs/design/vm-testing.md)), excluding
+  programs (see [VM Testing](https://github.com/ironplc/ironplc/blob/1f8550dbc4ef62daa3c81cacd20916fd3ca0f99d/specs/design/vm-testing.md)), excluding
   programs that use unsupported types, producing the same variable values as
   `ironplcvm`.
 
