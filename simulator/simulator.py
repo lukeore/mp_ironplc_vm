@@ -42,7 +42,9 @@ class _KeyPoller(object):
     ansi = False
 
     def __enter__(self):
-        if os.name == "nt":
+        if os.name == "nt" or not sys.stdin.isatty():
+            # No terminal mode to set: Windows reads keys through msvcrt, and
+            # piped or redirected stdin (e.g. CI) has no termios settings.
             self._mode = None
         else:
             import termios
