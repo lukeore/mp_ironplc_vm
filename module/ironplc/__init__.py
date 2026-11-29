@@ -1,7 +1,7 @@
 """IronPLC runtime for MicroPython.
 
 Executes an IronPLC bytecode container (.iplc) from RAM, one host-driven
-scan cycle at a time. See pyruntime/spec/pyruntime_spec.md.
+scan cycle at a time. See spec/pyruntime_spec.md in the mp_ironplc_vm repository.
 
 Usage:
 

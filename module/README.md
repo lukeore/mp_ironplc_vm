@@ -68,22 +68,27 @@ state (for scripting).
 ## Testing
 
 ```
-cd pyruntime/module
+cd module
 python -m unittest discover -s tests
 ```
 
-The tests run under CPython and include the frozen
-`compiler/vm-cli/resources/test/steel_thread.iplc` golden container, checked
-against the variable values the Rust VM's `--dump-vars` asserts.
+The tests run under CPython. They include two golden containers in
+`tests/fixtures/`, copied from the IronPLC repository:
+`steel_thread.iplc` (from `compiler/vm-cli/resources/test/` there), checked
+against the variable values the Rust VM's `--dump-vars` asserts, and
+`debug_source_file_table.iplc`.
 
 ## Known limitations
 
 - The header `content_hash` is not verified (BLAKE3 is unavailable on
   MicroPython targets; the Rust reader also accepts an absent hash).
-- `REF_TO` is unsupported by the spec but cannot be detected in bytecode:
-  the indirect-access instructions also implement `VAR_IN_OUT`, which is
-  supported. A program using `REF_TO` therefore loads and runs correctly
-  rather than being rejected.
+- `REF_TO` is rejected at load, as the spec requires. The compiler
+  initialises every reference variable to `NULL` with `LOAD_CONST_I64`,
+  and builds `REF(v)` and `NULL` the same way; `=`/`<>` on references
+  compile to `EQ_I64`/`NE_I64`. All three are 64-bit opcodes outside the
+  supported surface. The dereference instructions (`LOAD_INDIRECT`,
+  `STORE_INDIRECT`, `*_DEREF`) are accepted, because `VAR_IN_OUT` uses
+  them too.
 - The process-image header buffers (%I/%Q) are not mapped to variables: the
   container format carries no such mapping yet and the Rust VM's
   INPUT_FREEZE / OUTPUT_FLUSH phases are likewise no-ops. Use the

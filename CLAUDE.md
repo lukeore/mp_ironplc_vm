@@ -1,13 +1,8 @@
+Notes for AI coding assistants working in this repository.
 
-The following script can be used in the Dev Console of the web browser when using the playground to download the compiled output:
-```
-const m = await import('/pkg/ironplc_playground.js');
-await m.default();
-const src = document.getElementById('editor').value;
-const res = JSON.parse(m.compile(src, "", "", ""));
-if (!res.ok) { console.log(res.diagnostics); throw new Error("compile failed"); }
-const bytes = Uint8Array.from(atob(res.bytecode), c => c.charCodeAt(0));
-const a = Object.assign(document.createElement('a'), {
-  href: URL.createObjectURL(new Blob([bytes])), download: 'program.iplc' });
-a.click();
-```
+- To download a compiled `.iplc` from the IronPLC playground, use the
+  browser-console script in README.md, "Compiling a program".
+- `spec/pyruntime_spec.md` is the authoritative list of what the runtime
+  supports; keep `module/README.md` "Known limitations" in step with it.
+- Run the tests from the repository root:
+  `python -m unittest discover -s module/tests`.

@@ -1,0 +1,49 @@
+# Pull requests and pushes to main:
+# - the unit tests (module/tests) under CPython, oldest and newest supported versions;
+# - the ironplc module compiled with mpy-cross, which catches code MicroPython can't compile.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  cpython:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Unit tests
+        run: python -m unittest discover -s module/tests -v
+
+      - name: Simulator runs the example
+        run: python simulator/simulator.py examples/program.iplc --scans 3
+
+  mpy-cross:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - run: python -m pip install mpy-cross==1.29.0.post2   # MicroPython v1.29.0, mpy v6.3
+
+      - name: Compile module/ironplc to .mpy
+        run: |
+          mkdir -p build
+          for f in module/ironplc/*.py; do
+            python -m mpy_cross -o "build/$(basename "${f%.py}").mpy" "$f"
+          done
+          ls -l build
