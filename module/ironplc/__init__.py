@@ -16,7 +16,7 @@ Usage:
 from .errors import ContainerError, IronplcError, Trap, UnsupportedError
 from .vm import Runtime
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Runtime",

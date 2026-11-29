@@ -27,4 +27,4 @@ class Trap(IronplcError):
 
     def __init__(self, v_code, message):
         self.v_code = v_code
-        IronplcError.__init__(self, "%s - %s" % (v_code, message))
+        super().__init__("%s - %s" % (v_code, message))
