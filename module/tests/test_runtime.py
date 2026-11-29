@@ -1,6 +1,7 @@
 """Tests for the ironplc MicroPython runtime (run with CPython unittest)."""
 
 import os
+import struct
 import sys
 import unittest
 
@@ -11,6 +12,9 @@ sys.path.insert(0, _HERE)
 import builder  # noqa: E402
 from builder import (  # noqa: E402
     ADD_I32,
+    ADD_I64,
+    MUL_I64,
+    SUB_I64,
     DIV_I32,
     LOAD_FALSE,
     POP,
@@ -23,6 +27,7 @@ from builder import (  # noqa: E402
     fb_load_param,
     fb_store_param,
     load_const,
+    load_const_i64,
     load_var,
     store_var,
 )
@@ -238,6 +243,51 @@ class TrapTest(unittest.TestCase):
         self.assertRaises(Trap, rt.step, 0)
 
 
+class IndexArithmeticTest(unittest.TestCase):
+    """LOAD_CONST_I64 and ADD/SUB/MUL_I64, which the compiler uses to build
+    array indices (lower bound, field offset inside a structure)."""
+
+    def _run(self, consts, body):
+        rt = Runtime(
+            builder.build(
+                [_INIT, (1, body + store_var(0) + RET_VOID, 0, 0)],
+                constants=consts,
+                num_variables=1,
+            )
+        )
+        rt.step(0)
+        return rt._vars[0]
+
+    def test_add_sub_mul_i64_then_values(self):
+        # (5 - 1 + 16) * 3 = 60, with an I32 operand mixed in as the compiler does
+        consts = [5, (2, 1), (2, 16), (2, 3)]
+        body = (
+            load_const(0) + load_const_i64(1) + SUB_I64
+            + load_const_i64(2) + ADD_I64
+            + load_const_i64(3) + MUL_I64
+        )
+        self.assertEqual(self._run(consts, body), 60)
+
+    def test_i64_when_overflow_then_wraps_at_64_bits(self):
+        consts = [(2, 0x7FFFFFFFFFFFFFFF), (2, 1)]
+        body = load_const_i64(0) + load_const_i64(1) + ADD_I64
+        self.assertEqual(self._run(consts, body), 0x8000000000000000)
+
+    def test_load_const_i64_when_i32_constant_then_traps(self):
+        with self.assertRaises(Trap) as cm:
+            self._run([5], load_const_i64(0))
+        self.assertEqual(cm.exception.v_code, "V9004")
+
+    def test_struct_array_index_compiled_by_ironplcc(self):
+        # struct_array_index.st: arr[2] := 7; arr[i] := 9 (i = 3); total := 16
+        with open(os.path.join(_HERE, "fixtures", "struct_array_index.iplc"), "rb") as f:
+            rt = Runtime(f.read())
+        rt.step(0)
+        img = rt.image_read("proc_out")
+        slots = [struct.unpack_from("<q", img, 8 * k)[0] for k in range(5)]
+        self.assertEqual(slots, [16, 0, 7, 9, 0])
+
+
 class LoadRejectionTest(unittest.TestCase):
     def _build(self, scan=RET_VOID, **kwargs):
         return builder.build([_INIT, (1, scan, 0, 0)], **kwargs)
@@ -258,8 +308,9 @@ class LoadRejectionTest(unittest.TestCase):
         )
 
     def test_i64_opcode_then_unsupported(self):
+        # DIV_I64: 64-bit arithmetic beyond the index ops stays rejected.
         self.assertRaises(
-            UnsupportedError, Runtime, self._build(scan=b"\x21" + RET_VOID)
+            UnsupportedError, Runtime, self._build(scan=b"\x31" + RET_VOID)
         )
 
     def test_string_opcode_then_unsupported(self):

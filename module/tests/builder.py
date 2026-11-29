@@ -21,6 +21,10 @@ def load_const(idx):
     return struct.pack("<BH", 0x00, idx)
 
 
+def load_const_i64(idx):
+    return struct.pack("<BH", 0x01, idx)
+
+
 def load_var(idx):
     return struct.pack("<BH", 0x0C, idx)
 
@@ -64,6 +68,9 @@ def store_array(var, desc):
 LOAD_TRUE = b"\x05"
 LOAD_FALSE = b"\x04"
 ADD_I32 = b"\x20"
+ADD_I64 = b"\x21"
+SUB_I64 = b"\x25"
+MUL_I64 = b"\x29"
 DIV_I32 = b"\x30"
 MOD_I32 = b"\x38"
 POP = b"\x90"
@@ -90,7 +97,7 @@ def build(
     """Builds container bytes.
 
     functions: list of (fid, bytecode, num_locals, num_params)
-    constants: list of i32 values
+    constants: list of i32 values, or (2, value) for an I64 constant
     debug_vars: list of (var_index, iec_type_tag, name)
     arrays: list of (element_type, total_elements, element_extra, stride)
     system_uptime: sets FLAG_HAS_SYSTEM_UPTIME (slots 0/1 are uptime vars)
@@ -110,8 +117,12 @@ def build(
 
     pool = bytearray(struct.pack("<H", len(constants)))
     for v in constants:
-        pool += struct.pack("<BBH", 0, 0, 4)
-        pool += struct.pack("<i", v)
+        if isinstance(v, tuple):  # (2, value): an I64 constant
+            pool += struct.pack("<BBH", v[0], 0, 8)
+            pool += struct.pack("<q", v[1])
+        else:
+            pool += struct.pack("<BBH", 0, 0, 4)
+            pool += struct.pack("<i", v)
 
     type_section = bytearray()
     if arrays:

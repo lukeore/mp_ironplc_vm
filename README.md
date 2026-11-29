@@ -137,7 +137,7 @@ while True:
 
 ## Status
 
-Version 0.1.1. On every push and pull request, CI runs the test suite under
+Version 0.1.2. On every push and pull request, CI runs the test suite under
 CPython 3.9 and 3.13, including golden containers from IronPLC checked
 against the Rust VM's results, runs the example in the simulator, and
 compiles the module with mpy-cross v1.29.0. The API may

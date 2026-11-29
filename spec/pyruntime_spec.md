@@ -80,6 +80,13 @@ Unsupported types:
 | Strings | `STRING`, `WSTRING` | No string storage |
 | References | `REF_TO` | Minimises scope |
 
+64-bit index arithmetic is the one exception to "no 64-bit types". The
+compiler builds array indices with `LOAD_CONST_I64`, `SUB_I64`, `ADD_I64` and
+`MUL_I64` (lower bound, row stride, offset of an array inside a structure),
+even in a program with no 64-bit variables, so the runtime executes these four
+instructions. The other 64-bit instructions, and variables of 64-bit types,
+are still rejected at load.
+
 ### Standard-Library Functions
 
 Supported functions. Generic functions (`ANY`, `ANY_ELEMENTARY`, `ANY_NUM`,

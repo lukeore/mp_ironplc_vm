@@ -6,5 +6,5 @@
     ["ironplc/intrinsics.py", "module/ironplc/intrinsics.py"],
     ["ironplc/vm.py", "module/ironplc/vm.py"]
   ],
-  "version": "0.1.1"
+  "version": "0.1.2"
 }

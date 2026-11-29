@@ -22,6 +22,7 @@ _NULL_REF = _M64
 
 # --- Opcode byte values (compiler/container/src/opcode.rs) ---
 LOAD_CONST_I32 = 0x00
+LOAD_CONST_I64 = 0x01
 LOAD_FALSE = 0x04
 LOAD_TRUE = 0x05
 LOAD_VAR_I32 = 0x0C
@@ -35,8 +36,11 @@ TRUNC_U8 = 0x1D
 TRUNC_I16 = 0x1E
 TRUNC_U16 = 0x1F
 ADD_I32 = 0x20
+ADD_I64 = 0x21
 SUB_I32 = 0x24
+SUB_I64 = 0x25
 MUL_I32 = 0x28
+MUL_I64 = 0x29
 NEG_I32 = 0x2C
 DIV_I32 = 0x30
 DIV_U32 = 0x34
@@ -126,11 +130,14 @@ _SIZES = {
 }
 
 # Opcodes rejected at load: floats, 64-bit integer operations, strings, and
-# the OOP METHOD_CALL extension.
+# the OOP METHOD_CALL extension. LOAD_CONST_I64 and ADD/SUB/MUL_I64 are
+# accepted: the compiler builds array indices with them (the lower bound and a
+# field offset inside a structure), even for 32-bit programs. 64-bit variables
+# are still rejected by their type tag.
 _UNSUPPORTED_OPS = set(
     [
-        0x01, 0x02, 0x03, 0x08,
-        0x21, 0x22, 0x23, 0x25, 0x26, 0x27, 0x29, 0x2A, 0x2B,
+        0x02, 0x03, 0x08,
+        0x22, 0x23, 0x26, 0x27, 0x2A, 0x2B,
         0x2D, 0x2E, 0x2F, 0x31, 0x32, 0x33, 0x35, 0x39, 0x3D,
         0x41, 0x42, 0x43, 0x45, 0x46, 0x47, 0x49, 0x4A, 0x4B,
         0x4D, 0x4E, 0x4F, 0x51, 0x52, 0x53, 0x55, 0x56, 0x57,
@@ -531,6 +538,14 @@ class Runtime(object):
                 raise Trap("V9004", "invalid constant index %d" % idx)
             return consts[idx][1]
 
+        def const_i64(idx):
+            if idx >= len(consts) or consts[idx][0] not in (
+                _container.CONST_I64,
+                _container.CONST_U64,
+            ):
+                raise Trap("V9004", "invalid constant index %d" % idx)
+            return consts[idx][1]
+
         def load_var(idx):
             if idx >= nvars:
                 raise Trap("V9005", "invalid variable index %d" % idx)
@@ -605,6 +620,12 @@ class Runtime(object):
                     idx = code[pc] | (code[pc + 1] << 8)
                     pc += 2
                     push(_from_i32(const_i32(idx)))
+                elif op == LOAD_CONST_I64:
+                    if pc + 2 > n:
+                        raise Trap("V9011", "bytecode ended mid-instruction")
+                    idx = code[pc] | (code[pc + 1] << 8)
+                    pc += 2
+                    push(const_i64(idx) & _M64)
                 elif LOAD_VAR_I32 <= op <= LOAD_VAR_F64:
                     if pc + 2 > n:
                         raise Trap("V9011", "bytecode ended mid-instruction")
@@ -635,6 +656,16 @@ class Runtime(object):
                     b = _s32(pop())
                     a = _s32(pop())
                     push(_from_i32(_s32(a * b)))
+                elif op == ADD_I64 or op == SUB_I64 or op == MUL_I64:
+                    b = _s64(pop())
+                    a = _s64(pop())
+                    if op == ADD_I64:
+                        r = a + b
+                    elif op == SUB_I64:
+                        r = a - b
+                    else:
+                        r = a * b
+                    push(r & _M64)                 # wraps at 64 bits, as the Rust VM
                 elif op == NEG_I32:
                     push(_from_i32(_s32(-_s32(pop()))))
                 elif op == DIV_I32 or op == MOD_I32:
